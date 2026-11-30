@@ -318,24 +318,31 @@ addEventListener('keydown',e=>{if(!run)return;if(e.code=='Digit1')setW(0);if(e.c
 addEventListener('mousedown',e=>{if(e.button==2){ads=true;firing=false}});addEventListener('mouseup',e=>{if(e.button==2)ads=false});addEventListener('contextmenu',e=>e.preventDefault());
 $('go').insertAdjacentHTML('afterend','<button id="onl" style="background:#3a4046;color:var(--fg);font-size:18px">ONLAYN LOBBY (xona kodi = lobby nomi)</button>');
 $('onl').onclick=startOnline;
-$('go').insertAdjacentHTML('beforebegin','<label>Giroskop (telefonni burib nishonlash) <input id="gy" type="checkbox"></label><label>Giroskop teskari <input id="gyi" type="checkbox"></label>');
+$('go').insertAdjacentHTML('beforebegin','<label>Giroskop (telefonni burib nishonlash) <input id="gy" type="checkbox"></label><label>Giroskop teskari <input id="gyi" type="checkbox"></label><label hidden><input id="gyiv" type="checkbox"></label>');
 let gT=0;
+function gyroGain(){const e=$('gys');return e?+e.value||1:1}
 async function gyroOn(){
  try{for(const E of [window.DeviceOrientationEvent,window.DeviceMotionEvent])if(E&&E.requestPermission){const r=await E.requestPermission();if(r!='granted')return}}catch(e){}
  if(window._gy)return;window._gy=1;window._gs=0;
  // telefonning orqa tomoni (ekran ortidagi yo'nalish) qayoqqa qaraganini hisoblab, o'zgarishini yaw/pitch ga beramiz
- let ph=null,pp=null;
+ let ph=null,pp=null,pt=0;
  addEventListener('deviceorientation',e=>{
   if(e.alpha==null||e.beta==null||e.gamma==null)return;window._gs=1;
-  if(!run||!$('gy').checked){ph=null;return}
+  if(!run||!$('gy').checked||document.hidden){ph=null;return}
+  const now=performance.now();if(now-pt>200)ph=null;pt=now; // tanaffusdan keyin sakramasin
   const d=Math.PI/180,a=e.alpha*d,b=e.beta*d,g=e.gamma*d;
   const zx=Math.cos(a)*Math.sin(g)+Math.sin(a)*Math.sin(b)*Math.cos(g),
         zy=Math.sin(a)*Math.sin(g)-Math.cos(a)*Math.sin(b)*Math.cos(g),
         zz=Math.cos(b)*Math.cos(g);
   const fx=-zx,fy=-zy,fz=-zz,h=Math.atan2(fx,fy),p=Math.asin(Math.max(-1,Math.min(1,fz)));
-  if(ph!=null){let dh=h-ph;if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;
-   const k=($('gyi').checked?-1:1)*(SENSV()/5);
-   if(Math.abs(dh)<.6){yaw-=dh*k;pitch=Math.max(-1.4,Math.min(1.4,pitch+(p-pp)*k))}}
+  if(ph!=null){let dh=h-ph;if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;const dp=p-pp;
+   const m=Math.hypot(dh*Math.cos(p),dp);
+   if(Math.abs(dp)<.35&&m<.35){ // sensor sakrashlari tashlab yuboriladi
+    const soft=Math.min(1,m/.0012), // qo'l/sensor titrashini bosadi
+          fov=cam?Math.tan(cam.fov*d/2)/Math.tan(37.5*d):1, // zoomda ekranga mos sekinlashadi
+          k=gyroGain()*soft*fov;
+    yaw-=dh*k*($('gyi').checked?-1:1);
+    pitch=Math.max(-1.4,Math.min(1.4,pitch+dp*k*($('gyiv').checked?-1:1)))}}
   ph=h;pp=p});
  setTimeout(()=>{if(!window._gs)msg('Giroskop signali kelmayapti: sensor bu muhitda bloklangan')},3000)}
 $('go').addEventListener('click',()=>{if($('gy').checked)gyroOn()});$('onl').addEventListener('click',()=>{if($('gy').checked)gyroOn()});
@@ -1883,7 +1890,13 @@ if(ult&&window.__U){ult.style.display='none';const ub=el('button');ub.type='butt
 {const gy=$('gy'),gyi=$('gyi');if(gy&&gyi){const mk=(box,key,name)=>{try{box.checked=localStorage.getItem(key)==='1'}catch(e){}
  const b=el('button');b.type='button';const show=()=>{b.textContent=name+': '+(box.checked?'YONIQ ✔':'O‘CHIQ ✖');b.style.cssText='font-size:18px;color:#fff;background:'+(box.checked?'#2e7d43':'#3a4046')};
  b.onclick=()=>{box.checked=!box.checked;try{localStorage.setItem(key,box.checked?'1':'0')}catch(e){}if(gy.checked)gyroOn();show()};show();S.set.append(b)};
- mk(gy,'z3gy','GIROSKOP');mk(gyi,'z3gyi','GIROSKOP TESKARI');
+ mk(gy,'z3gy','GIROSKOP');mk(gyi,'z3gyi','GIROSKOP TESKARI (CHAP-O‘NG)');
+ // eski sozlama ikkala o'qni teskari qilardi: yangi vertikal tugma birinchi marta shundan meros oladi
+ try{if(localStorage.getItem('z3gyiv')===null)localStorage.setItem('z3gyiv',gyi.checked?'1':'0')}catch(e){}
+ mk($('gyiv'),'z3gyiv','GIROSKOP TESKARI (TEPA-PAST)');
+ {const l=el('label'),t=el('span'),r=el('input');r.type='range';r.id='gys';r.min='0.5';r.max='3';r.step='0.1';r.value='1';
+  try{r.value=localStorage.getItem('z3gys')||'1'}catch(e){}
+  const sh=()=>{t.textContent='Giroskop sezgirligi: '+(+r.value).toFixed(1)+'× '};r.oninput=()=>{try{localStorage.setItem('z3gys',r.value)}catch(e){}sh()};sh();l.append(t,r);S.set.append(l)}
  S.set.append(el('p',null,'Versiya: v17'));
  {const v=el('div',null,'v17');v.style.cssText='position:fixed;left:6px;bottom:4px;z-index:9999;font:700 13px monospace;color:#e8a33d;pointer-events:none';document.body.append(v)}
  document.addEventListener('click',()=>{if(gy.checked&&!window._gy)gyroOn()},true)}}
