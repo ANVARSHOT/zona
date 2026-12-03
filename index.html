@@ -4,6 +4,8 @@
 // ===== RESURS MANZILI: Supabase Storage public bucket URL (oxirida "/" bilan). Bo'sh qoldirilsa, ./assets/ ishlatiladi =====
 window.ASSET_BASE=window.ASSET_BASE||'https://ovxbnykglwpdhgovrtvi.supabase.co/storage/v1/object/public/game-assets/';
 window.ZASSET=function(f){const u=ASSET_BASE+f;const go=n=>fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status+' '+u);return r.arrayBuffer()}).catch(e=>{if(n>0)return new Promise(r=>setTimeout(r,1500)).then(()=>go(n-1));throw e});return go(2)};
+// FBX modelni Storage dan yuklaydi: ZFBX('models/x.fbx').then(obj=>scene.add(obj)). obj = THREE.Group
+window.ZFBX=function(f){return ZASSET(f).then(buf=>{if(!(window.THREE&&THREE.FBXLoader))throw new Error('FBXLoader yo\'q');return new THREE.FBXLoader().parse(buf,'')})};
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ZONA — FPS</title>
@@ -163,6 +165,8 @@ button[data-t="x"]{height:auto;font-family:var(--zu)}
 <div class="c" id="joy">◎</div><div class="c" id="fire">OT</div><div class="c" id="rel">R</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js" onerror="console.warn('fflate yuklanmadi (siqilgan FBX ishlamaydi)')"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js" onerror="console.warn('FBXLoader yuklanmadi')"></script>
 <script>
 function SENSV(){const z=(typeof ads!=='undefined'&&ads)?((typeof WI!=='undefined'&&WI==3)?.3:.7):1;return (+document.getElementById('sens').value)*z}
 let R=Math.random;const $=id=>document.getElementById(id),touch=matchMedia('(pointer:coarse)').matches;
@@ -267,14 +271,14 @@ function loop(){if(!run)return;requestAnimationFrame(loop);const n=performance.n
  tick(dt);ren.render(sc,cam);
  $('top').innerHTML='<span style="color:#6aa5ff">'+score[0]+'</span> : <span style="color:#ff7070">'+score[1]+'</span> <small style="font-size:13px">/ '+kl+'</small>';
  $('hpb').style.width=P.hp+'%';$('hpt').textContent=P.dead?'O‘ldingiz '+Math.ceil(P.dead):'HP '+Math.ceil(P.hp);
- $('am').textContent=P.rl?'Qayta o‘qlash…':WP().n+'  '+P.ammo+' / '+P.res}
+ $('am').textContent=P.rl?'Qayta o‘qlash…':(WP().melee?WP().n:WP().n+'  '+P.ammo+' / '+P.res)}
 // route bot damage to player object
 const _dmg=dmg;dmg=function(t,a,by){if(t&&t.isP){t=P;t.isP=true;if(P.dead)return;P.hp-=a;$('hit').style.opacity=1;setTimeout(()=>$('hit').style.opacity=0,200);if(P.hp<=0){P.hp=0;P.dead=3;P.d++;score[by.team]++;msg('Siz o‘ldingiz');checkEnd()}return}_dmg(t,a,by)};
-const W=[{n:'AK-47',dmg:34,rate:.1,mag:30,res:150,sp:.012,pel:1,rl:1.7,zoom:55,len:1},{n:'MP5',dmg:22,rate:.065,mag:35,res:175,sp:.03,pel:1,rl:1.4,zoom:60,len:.7},{n:'Shotgun',dmg:11,rate:.75,mag:6,res:36,sp:.08,pel:8,rl:2.4,zoom:65,len:.9},{n:'Snayper',dmg:100,rate:1.1,mag:5,res:25,sp:.002,hip:.06,pel:1,rl:2.2,zoom:11,len:1.6}];
+const W=[{n:'AK-47',dmg:34,rate:.1,mag:30,res:150,sp:.012,pel:1,rl:1.7,zoom:55,len:1},{n:'MP5',dmg:22,rate:.065,mag:35,res:175,sp:.03,pel:1,rl:1.4,zoom:60,len:.7},{n:'Shotgun',dmg:11,rate:.75,mag:6,res:36,sp:.08,pel:8,rl:2.4,zoom:65,len:.9},{n:'Snayper',dmg:100,rate:1.1,mag:5,res:25,sp:.002,hip:.06,pel:1,rl:2.2,zoom:11,len:1.6},{n:'Pichoq',dmg:50,rate:.5,mag:1,res:0,sp:0,pel:1,rl:0,zoom:60,len:1,melee:1}];
 let WI=0,ads=false,ONL=false,room=null,remotes={},sy=0;const WP=()=>W[WI];
 function gunLook(){P.gun.scale.set(1,1,W[WI].len);P.gun.material.color.set([0x222222,0x333b44,0x4a3a2a,0x1d2a1d][WI])}
 function initW(){P.wa=W.map(w=>({a:w.mag,r:w.res}));WI=0;P.ammo=W[0].mag;P.res=W[0].res;gunLook()}
-function setW(i){if(!P||!P.wa||i==WI||(i!=0&&i!=3))return;P.wa[WI]={a:P.ammo,r:P.res};WI=i;P.ammo=P.wa[i].a;P.res=P.wa[i].r;P.rl=0;gunLook();msg(W[i].n)}
+function setW(i){if(!P||!P.wa||i==WI||(i!=0&&i!=3&&i!=4))return;P.wa[WI]={a:P.ammo,r:P.res};WI=i;P.ammo=P.wa[i].a;P.res=P.wa[i].r;P.rl=0;gunLook();msg(W[i].n)}
 reload=function(){const w=WP();if(P.rl||P.ammo==w.mag||!P.res)return;P.rl=w.rl};
 // o'q sochilishi (radian): turgan < o'tirib yurish < yurish < yugurish < sakrash
 function spreadNow(w){const v=Math.hypot(P.vx||0,P.vz||0),cr=window.CR||0,air=(P.jy||0)>FL(P.x,P.z)+.05,k=x=>Math.max(0,Math.min(1,x));
@@ -331,10 +335,10 @@ async function startOnline(){const note=t=>$('lobby').querySelector('p').textCon
 function mk(id,txt,st,dn,up){const e=document.createElement('div');e.id=id;e.className='c';e.textContent=txt;e.style.cssText=st;document.body.appendChild(e);e.addEventListener('touchstart',ev=>{dn();ev.preventDefault()},{passive:false});if(up){e.addEventListener('touchend',up);e.addEventListener('touchcancel',up)}}
 const sa='env(safe-area-inset-bottom,0px)';
 mk('ads','ZOOM','right:20px;bottom:calc(120px + '+sa+');width:64px;height:64px',()=>{ads=!ads});
-mk('swp','QURUL','right:130px;bottom:calc(100px + '+sa+');width:56px;height:56px',()=>setW(WI==0?3:0));
+mk('swp','QURUL','right:130px;bottom:calc(100px + '+sa+');width:56px;height:56px',()=>setW(WI==0?3:WI==3?4:0));
 mk('fire2','OT','left:160px;bottom:calc(30px + '+sa+');width:80px;height:80px',()=>firing=true,()=>firing=false);
 document.body.insertAdjacentHTML('beforeend','<div id="rot">Telefonni yotiq (landscape) tuting</div>');
-addEventListener('keydown',e=>{if(!run)return;if(e.code=='Digit1')setW(0);if(e.code=='Digit2')setW(3);if(e.code=='KeyQ')setW(WI==0?3:0)});
+addEventListener('keydown',e=>{if(!run)return;if(e.code=='Digit1')setW(0);if(e.code=='Digit2')setW(3);if(e.code=='Digit3')setW(4);if(e.code=='KeyQ')setW(WI==0?3:WI==3?4:0)});
 addEventListener('mousedown',e=>{if(e.button==2){ads=true;firing=false}});addEventListener('mouseup',e=>{if(e.button==2)ads=false});addEventListener('contextmenu',e=>e.preventDefault());
 $('go').insertAdjacentHTML('afterend','<button id="onl" style="background:#3a4046;color:var(--fg);font-size:18px">ONLAYN LOBBY (xona kodi = lobby nomi)</button>');
 $('onl').onclick=startOnline;
@@ -2324,7 +2328,7 @@ const pic=i=>(i.id==='ak_pharaoh')?'<img src="'+AKICO+'" alt="AK-47 Fir‘avn ta
 function applyInv(R,notify){
  const old=new Set(st.inv.map(x=>x.id));
  if(notify&&st.loaded)R.items.forEach(x=>{if(x.source=='gift'&&!old.has(x.id))toast('🎁 '+(x.from_name||'Do‘st')+' sizga «'+x.name+'» sovg‘a qildi!')});
- st.inv=R.items;st.coins=R.coins;st.bonus=R.bonus_in||0;st.admin=!!R.admin;
+ st.inv=R.items.filter(x=>x.id!=='butterfly_knife');st.coins=R.coins;st.bonus=R.bonus_in||0;st.admin=!!R.admin;
  ZINV.items=R.items;ZINV.equipped=R.equipped||{weapon:null,agent:null,music:null};
  try{dispatchEvent(new CustomEvent('zona:inventory',{detail:{items:ZINV.items,equipped:ZINV.equipped}}))}catch(e){}}
  async function auto(){if(st.bonus>0)return;const t=tok(),R=await call('zona_daily');
@@ -2333,7 +2337,7 @@ async function load(){
  if(!tok()){draw();return}
  try{const [a,b]=await Promise.all([call('zona_shop'),call('zona_inventory')]);
   if(!a.ok||!b.ok)st.msg={e:1,t:ER[a.err||b.err]||'Xato'};
-  else{st.shop=a.items;applyInv(b,true);st.loaded=true;await auto().catch(()=>{})}}
+  else{st.shop=(a.items||[]).filter(x=>x.id!=='butterfly_knife');applyInv(b,true);st.loaded=true;await auto().catch(()=>{})}}
  catch(e){st.msg={e:1,t:'Server bilan aloqa yo‘q.'}}
  draw()}
 function draw(){
@@ -2735,4 +2739,94 @@ window.ZMUSIC={kits:KITS,preview,stop,playing:()=>Z.pv,setVol:v=>{try{localStora
 }catch(e){console.warn('ZMUSIC',e)}})();
 
 </script>
+<script id="zknife">
+/* PICHOQ - 3-qurol (W indeks 4, tugma 3). Model: models/arms_throwing__2_.glb (qo'llar, 'throw' animatsiyasi zarba paytida) + o'ng qo'lda models/knife_m9.glb (M9 bayonet).
+   Butterfly do'kondan olib tashlangan. Animatsiya qismlari (idle/draw/hit) pastdagi V ro'yxatida, soniyalarda. */
+(function(){
+const V=[
+ {file:'models/arms_throwing__2_.glb',S:.011,rot:[0,Math.PI,0],pos:[-.215,.15,-.02],idle:[0,0],pp:0,draw:null,dsp:1,hit:[0,.66],hsp:1.35,nosw:1,
+  knife:{file:'models/knife_m9.glb',bone:'R_wrist_025',m:[-1.19156,0.96989,1.17866,0.0,0.47781,1.65712,-0.88057,0.0,-1.4497,-0.25101,-1.25901,0.0,-10.39315,-3.84424,-11.46528,1.0]}}
+];
+/* pichoqni qo'l suyagiga (k.bone) biriktirish: matritsa k.m = suyak-lokal (tinch holatda ushlab turgan pozasi). Qo'l animatsiyasi bilan birga harakatlanadi */
+function attachKnife(scn,k){let bone=null;scn.traverse(o=>{if(!bone&&o.name===k.bone)bone=o});
+ if(!bone){console.warn('knife: suyak topilmadi',k.bone);return}
+ ZASSET(k.file).then(buf=>{try{new THREE.GLTFLoader().parse(buf,'',g=>{
+  g.scene.traverse(o=>{if(o.isMesh){const m0=o.material||{};o.material=new THREE.MeshLambertMaterial({map:m0.map||null,color:m0.map?0xffffff:(m0.color||0x888888),emissive:0x2a2a2a,side:THREE.DoubleSide});o.frustumCulled=false}});
+  const ks=g.scene;ks.matrixAutoUpdate=false;ks.matrix.fromArray(k.m);ks.matrixWorldNeedsUpdate=true;bone.add(ks)},e=>console.warn('knife glb',e))}catch(e){console.warn('knife glb',e)}}).catch(e=>console.warn('knife glb',e))}
+function mkView(c){
+ const v={c,root:null,base:null,mixer:null,act:null,dur:0,t:c.idle[0],mode:'idle',seg:null,p:0,sp:1,u:0,sw:0,rs:0,loading:false};
+ v.pose=function(t){if(!v.act)return;v.act.time=Math.max(0,Math.min(v.dur-.001,t));v.mixer.update(0)};
+ v.load=function(){
+  if(v.loading||v.root)return;v.loading=true;
+  ZASSET(c.file).then(buf=>{try{new THREE.GLTFLoader().parse(buf,'',g=>{
+    const cams=[];
+    g.scene.traverse(o=>{if(o.isCamera)cams.push(o);if(o.isMesh){const m0=o.material||{},m=new THREE.MeshLambertMaterial({map:m0.map||null,color:m0.map?0xffffff:(m0.color||0x888888),emissive:0x2a2a2a,side:THREE.DoubleSide});m.skinning=!!o.isSkinnedMesh;o.material=m;o.frustumCulled=false}});
+    cams.forEach(o=>{if(o.parent)o.parent.remove(o)});
+    const clip=g.animations&&g.animations[0];
+    v.mixer=new THREE.AnimationMixer(g.scene);
+    if(clip){v.dur=clip.duration;v.act=v.mixer.clipAction(clip);v.act.play()}
+    const inner=new THREE.Group();inner.add(g.scene);inner.scale.setScalar(c.S);
+    const base=new THREE.Group();base.add(inner);base.rotation.set(c.rot[0],c.rot[1],c.rot[2]);base.position.set(c.pos[0],c.pos[1],c.pos[2]);
+    const root=new THREE.Group();root.add(base);v.base=base;v.root=root;v.pose(c.idle[0]);
+     if(c.knife)try{attachKnife(g.scene,c.knife)}catch(e){console.warn('knife attach',e)}
+    if(WI==4&&typeof P!=='undefined'&&P&&P.gun)gunLook();
+   },e=>{v.loading=false;console.warn('knife',e)})}catch(e){v.loading=false;console.warn(e)}}).catch(e=>{v.loading=false;console.warn('knife',e)})};
+ v.draw=function(){v.rs=1;v.sw=0;v.mode='idle';v.u=0;if(c.draw){v.mode='draw';v.seg=c.draw;v.p=0;v.sp=c.dsp}};
+ v.trick=function(){if(!c.trick||!v.act)return;v.mode='trick';v.seg=c.trick;v.p=0;v.sp=c.tsp;v.sw=0};
+ v.hit=function(){v.sw=c.nosw?0:1;if(v.mode=='trick'){v.mode='idle';v.u=0}if(c.hit){v.mode='hit';v.seg=c.hit;v.p=0;v.sp=c.hsp}};
+ v.update=function(dt){
+  let t=v.t;
+  if(v.mode=='idle'){
+   if(c.pp){v.u+=dt;const L=c.idle[1]-c.idle[0],ph=(v.u/(L*1.6))%2;t=c.idle[0]+L*(ph<1?ph:2-ph)}else t=c.idle[0];
+  }else{v.p+=dt*v.sp;t=v.seg[0]+v.p;if(t>=v.seg[1]){v.mode='idle';v.u=0;t=c.idle[0]}}
+  v.t=t;v.pose(t);
+  let k=0;if(v.sw>0){v.sw=Math.max(0,v.sw-dt/.32);k=Math.sin(Math.PI*(1-v.sw))}
+  let r=0;if(v.rs>0){v.rs=Math.max(0,v.rs-dt/.28);r=v.rs*v.rs}
+  v.base.position.set(c.pos[0],c.pos[1]-.05*k-.45*r,c.pos[2]-.22*k+.1*r);
+  v.base.rotation.set(c.rot[0]-.6*k+.5*r,c.rot[1],c.rot[2]);
+ };
+ return v;
+}
+const KN=mkView(V[0]);let FB=null,fsw=0;
+const want=()=>KN;
+function fallback(){const g=new THREE.Group(),bm=new THREE.MeshLambertMaterial({color:0xcfd4da,emissive:0x333333}),hm=new THREE.MeshLambertMaterial({color:0x2a2a2a});
+ const bl=new THREE.Mesh(new THREE.BoxGeometry(.014,.045,.26),bm);bl.position.set(0,0,-.16);
+ const hd=new THREE.Mesh(new THREE.BoxGeometry(.03,.035,.11),hm);g.add(bl);g.add(hd);g.position.set(0,-.02,-.05);g.rotation.x=.25;return g}
+/* qurolni almashtirganda: pichoq modelini qo'lga qo'yish */
+const _glK=gunLook;gunLook=function(){_glK();
+ if(WI!==4||!P||!P.gun)return;
+ const v=want();v.load();W[4].n='Pichoq';
+ P.gun.children.slice().forEach(o=>P.gun.remove(o));
+ if(v.root){P.gun.add(v.root);v.draw()}else{FB=FB||fallback();P.gun.add(FB)}
+};
+/* zarba: 2.4 m gacha, old tomonga 60 daraja konus, devor orqasiga o'tmaydi */
+function melee(){
+ const w=W[4];if(!P||P.cd>0||P.dead)return;
+ P.cd=w.rate;
+ const v=want();if(v.root&&P.gun.children[0]===v.root)v.hit();else fsw=1;
+ const o={x:P.x,z:P.z},dx=-Math.sin(yaw),dz=-Math.cos(yaw),T=[];
+ bots.forEach(b=>{if(!b.dead&&b.team!=P.team)T.push({x:b.x,z:b.z,b})});
+ for(const k in remotes){const r=remotes[k];if(!r.dead&&r.team!=P.team&&r.tx!=null)T.push({x:r.x,z:r.z,id:k})}
+ let best=null,bd=1e9;
+ for(const t of T){const vx=t.x-o.x,vz=t.z-o.z,d=Math.hypot(vx,vz);if(d>2.4)continue;if(d>.05&&(vx*dx+vz*dz)/d<.5)continue;if(!los(o,t))continue;if(d<bd){bd=d;best=t}}
+ if(!best)return;
+ const d=w.dmg;window.HEAD=false;
+ if(best.b){dmg(best.b,d,P)}
+ else if(room)room.emit('hit',{to:best.id,d,team:P.team,bn:zMyName(),sk:zSk(),w:WI,hs:0});
+ if(window.hitMark)hitMark(false,!!(best.b&&best.b.dead));
+ $('cross').style.borderColor='#f55';setTimeout(()=>$('cross').style.borderColor='#fff9',90);
+}
+const _spK=shootP;shootP=function(){if(WI===4){melee();return}_spK()};
+const _tkK=tick;tick=function(dt){_tkK(dt);
+ if(WI!==4||!P||!P.gun)return;
+ ads=false;try{if(_H)_H.visible=false}catch(e){}
+ const v=want(),c0=P.gun.children[0];
+ if(v.root&&c0===v.root)v.update(dt);
+ else if(FB&&c0===FB){let k=0;if(fsw>0){fsw=Math.max(0,fsw-dt/.3);k=Math.sin(Math.PI*(1-fsw))}FB.position.set(0,-.02-.04*k,-.05-.2*k);FB.rotation.x=.25-.7*k}
+};
+/* modelni oldindan yuklash (o'yin boshlangach, tarmoq bo'sh paytda) */
+setTimeout(()=>{try{want().load()}catch(e){}},9000);
+})();
+</script>
+
 </body></html>
