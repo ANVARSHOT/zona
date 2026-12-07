@@ -3464,6 +3464,7 @@ const C={pu:[.56,.23,.85],ma:[.78,.30,.88],cy:[.22,.80,.90],cy2:[.55,.93,.98],ye
 const mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ---- 1) qo'l teksturasini bo'yash: qo'l suyaklariga bog'liq uchburchaklar UV bo'yicha teksturaga chiziladi ---- */
+const MKC=new Map();
 function mk(sm){
  const fail=w=>{mk.why=w;return null};
  const g=sm.geometry,sk=sm.skeleton,m0=sm.material;
@@ -3472,6 +3473,8 @@ function mk(sm){
  if(!uva)return fail('uv yo‘q');
  if(!img||!(img.width>0))return fail('tekstura yo‘q');
  const pa=g.attributes.position,ia=g.attributes.skinIndex,wa=g.attributes.skinWeight,bones=sk.bones,nb=bones.length,N=pa.count,isz=ia.itemSize||4;
+ const ck=N+'|'+(g.index?g.index.count:0)+'|'+img.width+'x'+img.height+'|'+nb,ch=MKC.get(ck);
+ if(ch){const g0=new T.MeshLambertMaterial({map:ch.tex,color:0xffffff,emissive:0x000000,side:T.DoubleSide});g0.skinning=true;return{orig:m0,gm:g0,info:ch.info+' cache'}}
  const wn=wa.normalized?(wa.array instanceof Uint8Array?255:wa.array instanceof Uint16Array?65535:1):1;
  const idx=new Map();bones.forEach((b,i)=>idx.set(b,i));
  const wSide=i=>{const m=/^([LR])_wrist/i.exec(bones[i].name||'');return m?(m[1].toUpperCase()==='L'?1:2):0};
@@ -3550,13 +3553,13 @@ function mk(sm){
  cx.save();cx.clip(pth);cx.globalAlpha=.32;cx.strokeStyle='#e9ff3a';cx.lineWidth=2.2;cx.setLineDash([12,9]);
  for(let y=-W*.4;y<H+W*.4;y+=24){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y+W*.4);cx.stroke()}
  cx.setLineDash([]);cx.globalAlpha=.2;cx.fillStyle='#ffffff';
- for(let y=0;y<H;y+=12)for(let x=((y/12)%2)*6;x<W;x+=12){cx.beginPath();cx.arc(x,y,1.5,0,7);cx.fill()}
+ cx.beginPath();for(let y=0;y<H;y+=12)for(let x=((y/12)%2)*6;x<W;x+=12){cx.moveTo(x+1.5,y);cx.arc(x,y,1.5,0,7)}cx.fill();
  cx.globalAlpha=.16;cx.strokeStyle='#0a0a30';cx.lineWidth=1.5;for(let x=0;x<W;x+=48){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x-H*.3,H);cx.stroke()}
  cx.restore();
  const mp=m0.map,tex=new T.CanvasTexture(cv);tex.flipY=mp.flipY;tex.wrapS=mp.wrapS;tex.wrapT=mp.wrapT;tex.anisotropy=mp.anisotropy||1;
  if(mp.encoding!==undefined)tex.encoding=mp.encoding;if(mp.colorSpace)tex.colorSpace=mp.colorSpace;tex.needsUpdate=true;
  const gm=new T.MeshLambertMaterial({map:tex,color:0xffffff,emissive:0x000000,side:T.DoubleSide});gm.skinning=true;
- return{orig:m0,gm,info:'L'+(sc[1]?(sc[1].n?'t':1):0)+'R'+(sc[2]?(sc[2].n?'t':1):0)+' tri '+nt+'/'+tc+' tex'+W+'x'+H+' cy'+cc+' ye'+yy+' o'+oo}}
+ const inf='L'+(sc[1]?(sc[1].n?'t':1):0)+'R'+(sc[2]?(sc[2].n?'t':1):0)+' tri '+nt+'/'+tc+' tex'+W+'x'+H+' cy'+cc+' ye'+yy+' o'+oo;MKC.set(ck,{tex,info:inf});return{orig:m0,gm,info:inf}}
 function report(t){}
 const LOG={};let HDR='';
 function show(){report(HDR+' || '+Object.keys(LOG).map(k=>LOG[k]).join(' || '))}
