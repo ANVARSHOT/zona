@@ -767,6 +767,8 @@ const _b3=botAI;botAI=function(b,dt){const cd0=b.cd;_b3(b,dt);
  b.crTm-=dt;if(b.crTm<=0){b.crTm=1.5+R()*2.5;b.crW=(b.sp<1.2&&R()<.6)?1:0}if(b.sp>2.5)b.crW=0;
  b.cr+=(b.crW-b.cr)*Math.min(1,dt*8);
  b.rig.scale.y=1-.26*b.cr;b.rig.rotation.x+=.18*b.cr};
+/* onlayn tuzatma: zarar yuborish va kill-lenta kodi bu funksiyalarni tashqaridan chaqiradi */
+Object.assign(window,{zMyName,zPeerName,zSk,feedN});
 })();
 
 $('go').onclick=start;
